@@ -1,41 +1,24 @@
-# Sistema de Controle Acadêmico (SCA)
+# Sistema de Controle Acadêmico — TP5
 
-Projeto acadêmico em **C# (.NET 8)**, baseado na atividade de modelagem e implementação das classes **Aluno** e **Turma**.
+Projeto acadêmico em C# / .NET 10, ASP.NET Core Razor Pages, EF Core e SQL Server.
 
-## Estrutura
+## Arquitetura
+Models, Context, Repository, Service, UI e Pages. Console e web compartilham os serviços.
 
-- `Models`: classes de negócio com construtores, propriedades, operações e `ToString()`.
-- `Repository`: armazenamento em listas em memória e consultas.
-- `Service`: validações e regras de negócio.
-- `UI`: operações de console e tratamento das exceções.
-- `Program.cs`: injeção manual de dependências e cenários de testes com dados mockados.
-- `Docs/Exercicios-1-3.md`: caso de uso, diagrama de sequência e multiplicidades.
+## Executar
+Instale o SDK .NET 10 e configure SQL Server conforme [Banco de dados](Docs/Banco-de-Dados-TP5.md).
 
-A estrutura segue o padrão em camadas do exemplo JetPizza, sem banco de dados ou framework de DI.
+```bash
+dotnet restore
+dotnet build
+dotnet run -- --test
+dotnet run
+dotnet run -- --web
+```
 
-## Regras do exercício
+Os testes usam memória e não precisam de SQL Server. As interfaces usam a variável SCA_CONNECTION_STRING. Crie e aplique a migration inicial conforme a documentação antes de executar as interfaces.
 
-- IDs de alunos e turmas maiores que zero e únicos.
-- Nomes com mais de dois caracteres.
-- Cada turma comporta no máximo cinco alunos.
-- Para abrir uma turma, são necessários pelo menos dois alunos.
-- Somente turmas **não abertas** podem ser excluídas.
-- As exceções são tratadas na camada `UI`.
+## Regras
+IDs positivos e únicos por entidade; nomes com mais de dois caracteres; exclusão lógica; matrícula sem duplicidade, máximo cinco alunos; abertura com pelo menos dois alunos, professor e disciplina ativos; exclusão de turma somente quando fechada.
 
-## Executar no Visual Studio
-
-1. Clone o repositório e abra `SistemaControleAcademico.csproj` no Visual Studio 2022 (com SDK .NET 8).
-2. Defina o projeto como projeto de inicialização, se necessário.
-3. Pressione **Ctrl + F5** para executar os cenários no console.
-
-Ou pelo terminal: `dotnet run`.
-
-## Exercícios atendidos
-
-1. Caso de uso **Lançar Notas**, somente fluxo principal.
-2. Diagrama de sequência sem fluxos alternativos ou laços.
-3. Multiplicidades da associação Aluno–Turma.
-4. Aplicação C# em camadas com injeção de dependências.
-5. Programa principal demonstrando os métodos e verificações de erros.
-
-> A implementação C# é limitada às classes Aluno e Turma solicitadas no exercício prático. Os diagramas de Lançar Notas são documentação conceitual do sistema maior.
+[Modelagem e multiplicidades](Docs/Modelagem-TP5.md)

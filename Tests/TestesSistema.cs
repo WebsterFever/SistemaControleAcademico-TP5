@@ -1,99 +1,54 @@
 using SistemaControleAcademico.Repository;
 using SistemaControleAcademico.Service;
-
+using SistemaControleAcademico.UI;
 namespace SistemaControleAcademico.Tests;
-
 public static class TestesSistema
 {
     public static void Executar()
     {
-        int aprovados = 0, reprovados = 0;
-        void Testar(string descricao, Action teste)
+        var ar = new AlunoRepository();
+        var pr = new ProfessorRepository();
+        var dr = new DisciplinaRepository();
+        var tr = new TurmaRepository();
+        var ui = new Operacoes(new AlunoService(ar,tr), new ProfessorService(pr,tr),
+            new DisciplinaService(dr,tr), new TurmaService(tr,ar,pr,dr));
+        string Run(int op,string a="",string b="") => ui.Executar(op,a,b);
+        int falhas=0, total=0;
+        void Testar(string nome, Action acao)
         {
-            try { teste(); Console.WriteLine($"[OK] {descricao}"); aprovados++; }
-            catch (Exception ex) { Console.WriteLine($"[FALHOU] {descricao}: {ex.Message}"); reprovados++; }
+            total++;
+            try { acao(); Console.WriteLine("[OK] "+nome); }
+            catch(Exception e) { falhas++; Console.WriteLine("[FALHA] "+nome+": "+e.Message); }
         }
-        static void Verificar(bool condicao, string mensagem)
+        void Check(bool ok) { if(!ok) throw new Exception("Resultado inesperado."); }
+        void Erro<T>(Action acao) where T:Exception
         {
-            if (!condicao) throw new Exception(mensagem);
+            try { acao(); } catch(T) { return; }
+            throw new Exception("Exceção esperada: "+typeof(T).Name);
         }
-        static void EsperarErro<T>(Action acao) where T : Exception
-        {
-            try { acao(); }
-            catch (T) { return; }
-            throw new Exception($"Era esperada a exceção {typeof(T).Name}.");
-        }
-
-        var alunosRepo = new AlunoRepository();
-        var turmasRepo = new TurmaRepository();
-        var alunos = new AlunoService(alunosRepo, turmasRepo);
-        var turmas = new TurmaService(turmasRepo, alunosRepo);
-
-        Console.WriteLine("\n=== TESTES DO SISTEMA DE CONTROLE ACADÊMICO ===");
-        Testar("Cadastrar e listar alunos", () =>
-        {
-            Verificar(alunos.Criar("Ana") == 1, "ID automático incorreto.");
-            Verificar(alunos.Criar("Bruno") == 2, "ID automático incorreto.");
-            Verificar(alunos.ConsultarAlunos().Count == 2, "Quantidade incorreta.");
-        });
-        Testar("Rejeitar ID e nome inválidos de aluno", () =>
-        {
-            EsperarErro<ArgumentException>(() => alunos.Criar(0, "Carlos"));
-            EsperarErro<ArgumentException>(() => alunos.Criar(8, "Al"));
-            EsperarErro<InvalidOperationException>(() => alunos.Criar(1, "Outro"));
-        });
-        Testar("Criar e listar turmas", () =>
-        {
-            Verificar(turmas.Criar("Csharp") == 1, "ID automático incorreto.");
-            Verificar(turmas.ConsultarTurmas().Count == 1, "Turma não listada.");
-        });
-        Testar("Rejeitar turma com ID ou nome inválido", () =>
-        {
-            EsperarErro<ArgumentException>(() => turmas.Criar(0, "Java"));
-            EsperarErro<ArgumentException>(() => turmas.Criar(9, "JS"));
-            EsperarErro<InvalidOperationException>(() => turmas.Criar(1, "Java"));
-        });
-        Testar("Não abrir turma com menos de 2 alunos", () =>
-            EsperarErro<InvalidOperationException>(() => turmas.Abrir(1)));
-        Testar("Matricular alunos e exibir pauta", () =>
-        {
-            turmas.Matricular(1, 1);
-            turmas.Matricular(1, 2);
-            Verificar(turmas.ConsultarPauta(1).Count == 2, "Pauta incorreta.");
-        });
-        Testar("Impedir matrícula duplicada", () =>
-            EsperarErro<InvalidOperationException>(() => turmas.Matricular(1, 1)));
-        Testar("Exibir turmas de um aluno", () =>
-            Verificar(alunos.ConsultarTurmasDoAluno(1).Count == 1, "Turma do aluno não encontrada."));
-        Testar("Abrir turma com 2 alunos", () =>
-        {
-            turmas.Abrir(1);
-            Verificar(turmas.ConsultarTurma(1).Aberta, "Turma não abriu.");
-        });
-        Testar("Impedir exclusão de turma aberta", () =>
-            EsperarErro<InvalidOperationException>(() => turmas.Excluir(1)));
-        Testar("Respeitar limite de 5 alunos", () =>
-        {
-            for (int i = 3; i <= 6; i++)
-            {
-                alunos.Criar($"Aluno {i}");
-                if (i <= 5) turmas.Matricular(1, i);
-            }
-            Verificar(turmas.ConsultarPauta(1).Count == 5, "Quantidade incorreta.");
-            EsperarErro<InvalidOperationException>(() => turmas.Matricular(1, 6));
-        });
-        Testar("Fechar turma sem perder matrículas", () =>
-        {
-            turmas.Fechar(1);
-            Verificar(!turmas.ConsultarTurma(1).Aberta, "Turma continua aberta.");
-            Verificar(turmas.ConsultarPauta(1).Count == 5, "Matrículas perdidas.");
-        });
-        Testar("Excluir turma não aberta", () =>
-        {
-            turmas.Excluir(1);
-            Verificar(turmas.ConsultarTurmas().Count == 0, "Turma não excluída.");
-        });
-        Console.WriteLine($"\nResultado: {aprovados} aprovado(s), {reprovados} reprovado(s).");
-        Console.WriteLine("Os testes usam dados temporários e não modificam os cadastros do menu.");
+        Testar("Cadastrar e listar alunos",()=>{Run(1,"Ana");Run(1,"Bruno");Check(Run(2).Contains("Ana"));});
+        Testar("Nome inválido",()=>Erro<ArgumentException>(()=>Run(1,"Al")));
+        Testar("Cadastrar e listar professor",()=>{Run(5,"Carlos");Check(Run(6).Contains("Carlos"));});
+        Testar("Cadastrar e listar disciplina",()=>{Run(9,"Matemática");Check(Run(10).Contains("Matemática"));});
+        Testar("Criar e listar turma",()=>{Run(13,"Turma A");Check(Run(14).Contains("Turma A"));});
+        Testar("Mínimo de alunos",()=>Erro<InvalidOperationException>(()=>Run(18,"1")));
+        Testar("Matrículas e pauta",()=>{Run(15,"1","1");Run(15,"1","2");Check(Run(21,"1").Contains("Bruno"));});
+        Testar("Matrícula duplicada",()=>Erro<InvalidOperationException>(()=>Run(15,"1","1")));
+        Testar("Professor obrigatório",()=>Erro<InvalidOperationException>(()=>Run(18,"1")));
+        Testar("Alocar professor",()=>{Run(16,"1","1");Check(Run(8,"1").Contains("Turma A"));});
+        Testar("Disciplina obrigatória",()=>Erro<InvalidOperationException>(()=>Run(18,"1")));
+        Testar("Alocar disciplina",()=>{Run(17,"1","1");Check(Run(12,"1").Contains("Turma A"));});
+        Testar("Turmas do aluno",()=>Check(Run(4,"1").Contains("Turma A")));
+        Testar("Abrir turma",()=>{Run(18,"1");Check(tr.ConsultarTurma(1)!.Aberta);});
+        Testar("Não excluir turma aberta",()=>Erro<InvalidOperationException>(()=>Run(20,"1")));
+        Testar("Limite de cinco alunos",()=>{for(int i=3;i<=6;i++){Run(1,"Aluno "+i);if(i<=5)Run(15,"1",i.ToString());}Erro<InvalidOperationException>(()=>Run(15,"1","6"));});
+        Testar("Exclusão lógica aluno",()=>{Run(3,"6");Check(ar.ConsultarAluno(6)!.Excluido);Run(13,"Turma B");Erro<InvalidOperationException>(()=>Run(15,"2","6"));});
+        Testar("Exclusão lógica professor",()=>{Run(7,"1");Check(pr.ConsultarProfessor(1)!.Excluido);Erro<InvalidOperationException>(()=>Run(16,"2","1"));});
+        Testar("Exclusão lógica disciplina",()=>{Run(11,"1");Check(dr.ConsultarDisciplina(1)!.Excluido);Erro<InvalidOperationException>(()=>Run(17,"2","1"));});
+        Testar("Preservar histórico",()=>Check(Run(8,"1").Contains("Turma A") && Run(12,"1").Contains("Turma A")));
+        Testar("Fechar turma",()=>{Run(19,"1");Check(!tr.ConsultarTurma(1)!.Aberta);});
+        Testar("Excluir turma fechada",()=>{Run(20,"1");Check(tr.ConsultarTurma(1)==null);});
+        Console.WriteLine($"Resultado: {total-falhas}/{total} aprovados.");
+        Environment.ExitCode=falhas==0?0:1;
     }
 }
