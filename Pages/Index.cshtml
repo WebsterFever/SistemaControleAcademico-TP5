@@ -1,0 +1,22 @@
+@page
+@model SistemaControleAcademico.Pages.IndexModel
+@using SistemaControleAcademico.UI
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SCA</title><link rel="stylesheet" href="/site.css"></head><body><main>
+<h1>Sistema de Controle Acadêmico</h1>
+<pre role="status">@Model.Resultado</pre>
+<section>
+@for(int i=0;i<Operacoes.Menu.Length;i++)
+{
+    <form method="post">
+        <h2>@Operacoes.Menu[i]</h2>
+        <input type="hidden" name="opcao" value="@(i+1)">
+        @for(int j=0;j<Operacoes.Campos[i].Length;j++)
+        {
+            <label>@Operacoes.Campos[i][j]<input required name="@(j==0?"primeiro":"segundo")"></label>
+        }
+        <button>Executar</button>
+    </form>
+}
+</section></main></body></html>
